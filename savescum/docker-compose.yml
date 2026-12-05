@@ -12,7 +12,6 @@ services:
       - --gtid-mode=ON
       - --enforce-gtid-consistency=ON
       - --log-bin=mysql-bin
-      - --binlog-format=ROW
       - --sync-binlog=1
       - --binlog-expire-logs-seconds=60
       - --max-binlog-size=8M
@@ -26,7 +25,7 @@ services:
       - --innodb-undo-log-truncate=ON
       - --innodb-max-undo-log-size=16M
       - --innodb-temp-tablespaces-dir=/tmp
-      - --innodb-temp-data-file-path=ibtmp1:4M:autoextend:max:16M
+      - --innodb-temp-data-file-path=ibtmp1:12M:autoextend:max:24M
       - --performance-schema=OFF
       - --mysqlx=OFF
       - --max-connections=40
@@ -70,7 +69,6 @@ services:
       - --gtid-mode=ON
       - --enforce-gtid-consistency=ON
       - --log-bin=mysql-bin
-      - --binlog-format=ROW
       - --sync-binlog=1
       - --log-replica-updates=ON
       - --relay-log-recovery=ON
@@ -88,7 +86,7 @@ services:
       - --innodb-undo-log-truncate=ON
       - --innodb-max-undo-log-size=16M
       - --innodb-temp-tablespaces-dir=/tmp
-      - --innodb-temp-data-file-path=ibtmp1:4M:autoextend:max:16M
+      - --innodb-temp-data-file-path=ibtmp1:12M:autoextend:max:24M
       - --performance-schema=OFF
       - --mysqlx=OFF
       - --max-connections=40
