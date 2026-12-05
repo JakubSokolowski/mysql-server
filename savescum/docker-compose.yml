@@ -6,6 +6,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: secret
       MYSQL_DATABASE: ledger
+      MYSQL_INITDB_SKIP_TZINFO: "1"
     command:
       - mysqld
       - --server-id=1
@@ -14,13 +15,13 @@ services:
       - --log-bin=mysql-bin
       - --sync-binlog=1
       - --binlog-expire-logs-seconds=60
-      - --max-binlog-size=8M
+      - --max-binlog-size=4M
       - --innodb-flush-method=O_DIRECT
       - --innodb-use-native-aio=ON
       - --innodb-flush-log-at-trx-commit=1
       - --innodb-doublewrite=ON
       - --innodb-buffer-pool-size=48M
-      - --innodb-redo-log-capacity=16M
+      - --innodb-redo-log-capacity=8M
       - --innodb-data-file-path=ibdata1:12M:autoextend:max:48M
       - --innodb-undo-log-truncate=ON
       - --innodb-max-undo-log-size=16M
@@ -63,6 +64,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: secret
       MYSQL_DATABASE: ledger
+      MYSQL_INITDB_SKIP_TZINFO: "1"
     command:
       - mysqld
       - --server-id=2
@@ -75,13 +77,13 @@ services:
       - --replica-parallel-workers=1
       - --read-only=ON
       - --binlog-expire-logs-seconds=60
-      - --max-binlog-size=8M
+      - --max-binlog-size=4M
       - --innodb-flush-method=O_DIRECT
       - --innodb-use-native-aio=ON
       - --innodb-flush-log-at-trx-commit=1
       - --innodb-doublewrite=ON
       - --innodb-buffer-pool-size=48M
-      - --innodb-redo-log-capacity=16M
+      - --innodb-redo-log-capacity=8M
       - --innodb-data-file-path=ibdata1:12M:autoextend:max:48M
       - --innodb-undo-log-truncate=ON
       - --innodb-max-undo-log-size=16M
