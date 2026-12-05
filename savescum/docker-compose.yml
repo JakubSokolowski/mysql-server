@@ -1,0 +1,171 @@
+name: mysql-innodb-eval
+
+services:
+  mysql1:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: ledger
+    command:
+      - mysqld
+      - --server-id=1
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --sync-binlog=1
+      - --binlog-expire-logs-seconds=60
+      - --max-binlog-size=8M
+      - --innodb-flush-method=O_DIRECT
+      - --innodb-use-native-aio=ON
+      - --innodb-flush-log-at-trx-commit=1
+      - --innodb-doublewrite=ON
+      - --innodb-buffer-pool-size=48M
+      - --innodb-redo-log-capacity=16M
+      - --innodb-data-file-path=ibdata1:12M:autoextend:max:48M
+      - --innodb-undo-log-truncate=ON
+      - --innodb-max-undo-log-size=16M
+      - --innodb-temp-tablespaces-dir=/tmp
+      - --innodb-temp-data-file-path=ibtmp1:4M:autoextend:max:16M
+      - --performance-schema=OFF
+      - --mysqlx=OFF
+      - --max-connections=40
+      - --open-files-limit=16384
+      - --skip-name-resolve
+    ports:
+      - "3306"
+    networks:
+      default:
+        aliases:
+          - mysql
+    volumes:
+      - mysql1_data:/var/lib/mysql
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.75"
+          pids: 256
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-psecret"]
+      interval: 500ms
+      timeout: 2s
+      retries: 120
+    labels:
+      savescum.faults.assert_graceful_shutdown: "true"
+      savescum.resources: "true"
+      savescum.resources.interval_ms: "500"
+      savescum.resources.max_fd_growth: "96"
+      savescum.resources.max_thread_growth: "64"
+      savescum.resources.max_rss_growth_mib: "128"
+
+  mysql2:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: secret
+      MYSQL_DATABASE: ledger
+    command:
+      - mysqld
+      - --server-id=2
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --sync-binlog=1
+      - --log-replica-updates=ON
+      - --relay-log-recovery=ON
+      - --replica-parallel-workers=1
+      - --read-only=ON
+      - --binlog-expire-logs-seconds=60
+      - --max-binlog-size=8M
+      - --innodb-flush-method=O_DIRECT
+      - --innodb-use-native-aio=ON
+      - --innodb-flush-log-at-trx-commit=1
+      - --innodb-doublewrite=ON
+      - --innodb-buffer-pool-size=48M
+      - --innodb-redo-log-capacity=16M
+      - --innodb-data-file-path=ibdata1:12M:autoextend:max:48M
+      - --innodb-undo-log-truncate=ON
+      - --innodb-max-undo-log-size=16M
+      - --innodb-temp-tablespaces-dir=/tmp
+      - --innodb-temp-data-file-path=ibtmp1:4M:autoextend:max:16M
+      - --performance-schema=OFF
+      - --mysqlx=OFF
+      - --max-connections=40
+      - --open-files-limit=16384
+      - --skip-name-resolve
+    depends_on:
+      mysql1:
+        condition: service_healthy
+    ports:
+      - "3306"
+    networks:
+      default:
+        aliases:
+          - mysql
+    volumes:
+      - mysql2_data:/var/lib/mysql
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "0.75"
+          pids: 256
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-psecret"]
+      interval: 500ms
+      timeout: 2s
+      retries: 120
+    labels:
+      savescum.faults.assert_graceful_shutdown: "true"
+      savescum.resources: "true"
+      savescum.resources.interval_ms: "500"
+      savescum.resources.max_fd_growth: "96"
+      savescum.resources.max_thread_growth: "64"
+      savescum.resources.max_rss_growth_mib: "128"
+
+  driver:
+    build:
+      context: ./driver
+      dockerfile: Dockerfile
+    environment:
+      MYSQL_SRV_NAME: "_mysql._tcp.mysql.default"
+      MYSQL_PRIMARY_HOST: "mysql1"
+      MYSQL_REPLICA_HOST: "mysql2"
+      MYSQL_USER: "root"
+      MYSQL_PASSWORD: "secret"
+      MYSQL_DATABASE: "ledger"
+    depends_on:
+      mysql1:
+        condition: service_healthy
+      mysql2:
+        condition: service_healthy
+    networks:
+      - default
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.5"
+          pids: 128
+    labels:
+      savescum.role: driver
+      savescum.setup_complete: manual
+      savescum.faults.target: "false"
+      savescum.faults.initial_delay_ms: "300"
+      savescum.faults.min_interval_ms: "500"
+      savescum.faults.max_interval_ms: "1500"
+      savescum.faults.restart_delay_ms: "200"
+      savescum.faults.sigterm_grace_ms: "3000"
+      savescum.faults.clock_jump_min_ms: "2000"
+      savescum.faults.clock_jump_max_ms: "15000"
+      savescum.faults.power_loss_mode: "mixed"
+      savescum.faults.power_loss_volume_mib: "128"
+      savescum.faults.swarm: "true"
+
+networks:
+  default: {}
+
+volumes:
+  mysql1_data: {}
+  mysql2_data: {}
